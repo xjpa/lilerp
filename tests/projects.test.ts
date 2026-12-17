@@ -15,7 +15,7 @@ describe("project input boundary", () => {
     expect(projectSchema.safeParse({ ...input, code }).success).toBe(false);
   });
   it("rejects whitespace-only required fields before reaching the database", () => {
-    expect(() => createProject({ ...input, siteId: "" })).toThrow();
+    expect(() => createProject({ id: "tester", role: "ADMIN" }, { ...input, siteId: "" })).toThrow();
   });
   it("rejects invented statuses and oversized descriptions", () => {
     expect(projectSchema.safeParse({ ...input, status: "PAID" }).success).toBe(false);

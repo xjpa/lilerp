@@ -2,6 +2,7 @@ import "dotenv/config";
 import { getDb } from "../src/lib/db";
 import { projectSchema } from "../src/features/projects/schema";
 
+import { nextDocumentNumber } from "../src/features/history/service";
 import { seedAccounts } from "./seed-accounts";
 
 const projects = [
@@ -31,7 +32,10 @@ async function main() {
       create: { kind: "SITE", code: input.code, name: siteName, address: siteAddress }, update: {},
     });
     const data = projectSchema.parse({ ...input, customerId: customer.id, siteId: site.id });
-    await db.project.upsert({ where: { code: data.code }, create: data, update: {} });
+    await db.$transaction(async (tx) => {
+      const documentNumber = await nextDocumentNumber(tx, "PRJ");
+      await tx.project.upsert({ where: { code: data.code }, create: { ...data, documentNumber }, update: {} });
+    });
   }
 
   const demoRecords = [

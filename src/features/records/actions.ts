@@ -11,7 +11,7 @@ export type FormResult = { message?: string; ok?: boolean };
 
 export async function addRecord(form: FormData) {
   const kind = recordKind.parse(form.get("kind"));
-  await requirePermission(recordTypes[kind].permission);
+  const actor = await requirePermission(recordTypes[kind].permission);
   const parsed = recordSchema.safeParse({
     kind, code: form.get("code"), name: form.get("name"),
     address: form.get("address") ?? "", unit: form.get("unit") ?? "",
@@ -19,7 +19,7 @@ export async function addRecord(form: FormData) {
   const path = `/records?kind=${kind}`;
   if (!parsed.success) redirect(`${path}&error=invalid`);
   try {
-    await createRecord(parsed.data);
+    await createRecord(actor, parsed.data);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       redirect(`${path}&error=duplicate`);
@@ -32,20 +32,20 @@ export async function addRecord(form: FormData) {
 
 export async function archiveMasterRecord(form: FormData) {
   const kind = recordKind.parse(form.get("kind"));
-  await requirePermission(recordTypes[kind].permission);
-  await archiveRecord(String(form.get("id") ?? ""), kind);
+  const actor = await requirePermission(recordTypes[kind].permission);
+  await archiveRecord(actor, String(form.get("id") ?? ""), kind);
   revalidatePath("/records");
   revalidatePath("/projects/new");
 }
 
 export async function updateBudget(projectId: string, _previous: FormResult, form: FormData): Promise<FormResult> {
-  await requirePermission("manageBudgets");
+  const actor = await requirePermission("manageBudgets");
   const parsed = budgetSchema.safeParse({ projectId, costCodeId: form.get("costCodeId"), amount: form.get("amount") });
   if (!parsed.success) return { message: "Choose a cost code and enter a valid PHP amount with up to two decimal places." };
   try {
-    await saveBudget(parsed.data);
+    await saveBudget(actor, parsed.data);
   } catch (error) {
-    if (error instanceof UnavailableRecord) return { message: "Choose an active cost code." };
+    if (error instanceof UnavailableRecord) return { message: error.message };
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       return { message: "This project is no longer available." };
     }

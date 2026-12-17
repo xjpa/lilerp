@@ -16,6 +16,7 @@ enum ProjectStatus {
 model Project {
   id           String        @id @default(cuid())
   code         String        @unique @db.VarChar(24)
+  documentNumber String      @unique
   name         String        @db.VarChar(120)
   customerId   String
   customer     MasterRecord  @relation("ProjectCustomer", fields: [customerId], references: [id], onDelete: Restrict)
@@ -51,6 +52,7 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
+  auditEvents   AuditEvent[]
 }
 
 model Session {
@@ -130,4 +132,26 @@ model ProjectBudget {
 
   @@id([projectId, costCodeId])
   @@index([costCodeId])
+}
+
+model DocumentCounter {
+  prefix     String @id
+  lastNumber Int
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  occurredAt   DateTime @default(now())
+  actorId      String
+  actor        User     @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  action       String
+  entityType   String
+  entityId     String
+  label        String
+  projectId    String?
+  changes      Json
+
+  @@index([projectId, occurredAt])
+  @@index([occurredAt])
+  @@index([actorId])
 }

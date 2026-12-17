@@ -23,3 +23,9 @@ export function can(role: Role, permission: keyof typeof grants) {
   const allowed: readonly Role[] = grants[permission];
   return role === "ADMIN" || allowed.includes(role);
 }
+
+export type Actor = { id: string; role: Role };
+
+export function assertPermission(actor: Actor, permission: keyof typeof grants) {
+  if (!can(actor.role, permission)) throw new Error("Insufficient permission.");
+}

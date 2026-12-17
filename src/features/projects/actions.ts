@@ -9,7 +9,7 @@ import { projectSchema, type ProjectFormState, type ProjectInput } from "./schem
 import { createProject } from "./service";
 
 export async function createProjectAction(_previous: ProjectFormState, formData: FormData): Promise<ProjectFormState> {
-  await requirePermission("createProject");
+  const actor = await requirePermission("createProject");
   const values = Object.fromEntries(
     ["code", "name", "customerId", "description", "status", "siteId"]
       .map((key) => [key, String(formData.get(key) ?? "")]),
@@ -18,7 +18,7 @@ export async function createProjectAction(_previous: ProjectFormState, formData:
   if (!parsed.success) return { message: "Check the highlighted fields.", errors: parsed.error.flatten().fieldErrors, values };
   let id: string;
   try {
-    id = (await createProject(parsed.data)).id;
+    id = (await createProject(actor, parsed.data)).id;
   } catch (error) {
     if (error instanceof UnavailableRecord) return { message: "Choose an active customer and site.", values };
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {

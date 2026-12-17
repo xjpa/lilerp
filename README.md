@@ -39,11 +39,14 @@ npm run build
 - [Commit 2: project records](docs/learning/02-project-records.md)
 - [Commit 3: follow a project from browser to database](docs/learning/03-first-workflow.md)
 - [Complete milestone and commit roadmap](docs/roadmap.md)
+- [Commit 4: sign-in and roles](docs/learning/04-identities.md)
+- [Commit 5: shared records and budgets](docs/learning/05-shared-records.md)
+- [Commit 6: document numbers and activity history](docs/learning/06-history.md)
 
 ## Current milestone
 
-Milestone 1 includes project creation, a database-backed register and detail page, duplicate-code errors, responsive layouts, demo data, and checks. No payments, API integrations, or financial calculations exist yet. CI is configured but has not run on GitHub until you push the repository.
+Milestone 2 adds signed-in roles, shared customers, suppliers, materials, sites and cost codes, PHP budgets per project and cost code, document numbers, and activity history.
 
-`npm run db:seed` adds `PRJ-001` and `PRJ-002` if absent, without overwriting existing projects. It is safe to rerun. See the walkthrough for exercises and dependency-maintenance notes.
+`npm run db:seed` adds demo accounts and records without overwriting existing rows. For a hands-on exercise, sign in as `projects@narra.example`, create a project using an existing customer and site, set a budget, and open its history. Sign in as `purchasing@narra.example` to compare the permissions.
 
-If PostgreSQL won't start, confirm Docker Desktop is running and port 5432 is free. If you change the exposed port in `compose.yaml`, update `DATABASE_URL` in your local `.env` to match. After schema updates, run `npm run db:generate` and `npm run db:migrate`. An empty database is supported; seeding is optional.
+If PostgreSQL won't start, confirm Docker Desktop is running and port 5432 is free. If you change the exposed port in `compose.yaml`, update `DATABASE_URL` in your local .env to match. After schema updates, run `npm run db:generate` and `npm run db:migrate`.
