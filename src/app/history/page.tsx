@@ -13,6 +13,7 @@ const labels: Record<string, string> = {
   CUSTOMER: "Customer", SUPPLIER: "Supplier", MATERIAL: "Material", SITE: "Site", COST_CODE: "Cost code",
   code: "Code", name: "Name", status: "Status", address: "Address", unit: "Base unit",
   from: "Previous status", to: "New status", previousAmount: "Previous amount", amount: "New amount",
+  lineCount: "Lines", reason: "Review note", budgetWarnings: "Cost codes with budget warnings",
   currency: "Currency", customerId: "Customer ID", siteId: "Site ID",
 };
 

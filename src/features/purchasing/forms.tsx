@@ -115,3 +115,15 @@ export function OrderForm({ requestId, orderId, supplierId, suppliers, lines }: 
     <button className="button button-primary">Save {orderId ? "changes" : "order draft"}</button>
   </PurchaseForm>;
 }
+
+export function ReviewForm({ action }: { action: PurchasingAction }) {
+  return <PurchaseForm action={action}>
+    <div className="field"><label htmlFor="review-reason">Review note (required for rejection)</label>
+      <textarea id="review-reason" name="reason" maxLength={500} rows={2} />
+    </div>
+    <div className="flex gap-3">
+      <button className="button button-primary" name="operation" value="approve">Approve</button>
+      <button className="button button-secondary" name="operation" value="reject">Reject</button>
+    </div>
+  </PurchaseForm>;
+}

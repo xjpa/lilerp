@@ -27,3 +27,10 @@ export const orderInput = z.object({
 }).refine(({ lines }) => new Set(lines.map(line => line.requestLineId)).size === lines.length, {
   message: "Enter each request line only once.",
 });
+
+export const reviewInput = z.object({
+  decision: z.enum(["approve", "reject"]),
+  reason: z.string().trim().max(500),
+}).refine(({ decision, reason }) => decision === "approve" || reason.length > 0, {
+  message: "Enter a reason for rejecting this document.",
+});

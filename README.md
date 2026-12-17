@@ -42,10 +42,13 @@ npm run build
 - [Commit 4: sign-in and roles](docs/learning/04-identities.md)
 - [Commit 5: shared records and budgets](docs/learning/05-shared-records.md)
 - [Commit 6: document numbers and activity history](docs/learning/06-history.md)
+- [Commit 7: material requests](docs/learning/07-material-requests.md)
+- [Commit 8: supplier purchase orders](docs/learning/08-purchase-orders.md)
+- [Commit 9: approvals and budget commitments](docs/learning/09-approval-and-commitments.md)
 
 ## Current milestone
 
-Milestone 2 adds signed-in roles, shared customers, suppliers, materials, sites and cost codes, PHP budgets per project and cost code, document numbers, and activity history.
+Milestone 3 connects project material requests to supplier purchase orders, approvals, and budget commitments. Follow the 100-bag exercise above using the seeded project manager, administrator, and purchaser accounts.
 
 `npm run db:seed` adds demo accounts and records without overwriting existing rows. For a hands-on exercise, sign in as `projects@narra.example`, create a project using an existing customer and site, set a budget, and open its history. Sign in as `purchasing@narra.example` to compare the permissions.
 

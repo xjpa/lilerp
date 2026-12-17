@@ -15,7 +15,7 @@
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "test:integration": "RUN_DB_TESTS=1 vitest run tests/projects.integration.test.ts"
+    "test:integration": "RUN_DB_TESTS=1 vitest run tests/*.integration.test.ts"
   },
   "dependencies": {
     "@better-auth/prisma-adapter": "^1.7.30",

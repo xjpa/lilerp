@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { can } from "@/features/auth/permissions";
 import { requireUser } from "@/features/auth/session";
-import { OrderForm } from "@/features/purchasing/forms";
+import { transitionPurchaseOrder } from "@/features/purchasing/actions";
+import { readCommitments } from "@/features/purchasing/commitments";
+import { OrderForm, PurchaseForm, ReviewForm } from "@/features/purchasing/forms";
 import { findOrder, lineAmount, orderAmount } from "@/features/purchasing/orders";
 import { findRequest } from "@/features/purchasing/requests";
 import { purchasingStatusLabels } from "@/features/purchasing/schema";
@@ -14,11 +16,15 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const order = await findOrder(id);
   if (!order) notFound();
-  const editable = can(user.role, "manageOrders") && user.id === order.authorId &&
+  const own = can(user.role, "manageOrders") && user.id === order.authorId;
+  const editable = own &&
     (order.status === "DRAFT" || order.status === "REJECTED");
   const [request, suppliers] = editable
     ? await Promise.all([findRequest(order.requestId), listRecords("SUPPLIER")])
     : [null, []];
+  const canReview = order.status === "SUBMITTED" && can(user.role, "reviewPurchases") && user.id !== order.submitterId;
+  const forecast = order.status === "SUBMITTED" ? await readCommitments(order.request.projectId, id) : [];
+  const warnings = forecast.filter(row => row.candidate.gt(0) && (row.budget === null || row.overBudget));
   const selected = new Map(order.lines.map(line => [line.requestLineId, line]));
 
   return <Shell section="Purchasing"><main className="page-content form-page">
@@ -53,5 +59,17 @@ export default async function PurchaseOrderPage({ params }: { params: Promise<{ 
           unitPrice: selected.get(line.id)?.unitPrice.toFixed(2),
         }))} />
     </details>}
+    {warnings.length > 0 && <section aria-label="Budget warnings" className="mt-5 rounded border border-amber-300 bg-amber-50 p-4 text-sm">
+      <h2>Budget warning</h2>
+      <ul className="mt-2 list-disc pl-5">{warnings.map(row => <li key={row.costCodeId}>{row.code} · {row.name}
+        {row.budget === null ? " has no budget set." : ` would reach ₱${row.projected.toFixed(2)} against a ₱${row.budget.toFixed(2)} budget.`}
+      </li>)}</ul>
+    </section>}
+    {own && (editable || order.status === "SUBMITTED") && <PurchaseForm action={transitionPurchaseOrder.bind(null, id)}>
+      {editable ? <button className="button button-primary" name="operation" value="submit">Submit for approval</button>
+        : <button className="button button-secondary" name="operation" value="withdraw">Withdraw to draft</button>}
+    </PurchaseForm>}
+    {canReview && <ReviewForm action={transitionPurchaseOrder.bind(null, id)} />}
+    {order.status === "SUBMITTED" && user.id === order.submitterId && <p className="mt-4 text-sm">Another user must review your submission.</p>}
   </main></Shell>;
 }

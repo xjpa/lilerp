@@ -3,7 +3,7 @@ import { getDb } from "../../lib/db";
 import { assertPermission, type Actor } from "../auth/permissions";
 import { nextDocumentNumber, recordAudit } from "../history/service";
 import { requireActiveRecord } from "../records/service";
-import { requestInput } from "./schema";
+import { requestInput, reviewInput } from "./schema";
 
 export class PurchasingError extends Error {}
 
@@ -98,6 +98,31 @@ export function changeRequest(actor: Actor, id: string, operation: "submit" | "w
       actorId: actor.id, action: submitting ? "Submitted" : "Withdrawn", entityType: "Material request",
       entityId: id, label: request.documentNumber, projectId: request.projectId,
       changes: { from: request.status, to: status },
+    });
+  });
+}
+
+export function reviewRequest(actor: Actor, id: string, input: unknown) {
+  assertPermission(actor, "reviewPurchases");
+  const { decision, reason } = reviewInput.parse(input);
+  return getDb().$transaction(async tx => {
+    const request = await lockRequest(tx, id);
+    if (request.status !== "SUBMITTED") throw new PurchasingError("Only a submitted request can be reviewed.");
+    if (actor.id === request.submitterId) throw new PurchasingError("A different user must review this request.");
+    if (decision === "approve") {
+      for (const line of request.lines) {
+        await requireActiveRecord(tx, line.materialId, "MATERIAL");
+        await requireActiveRecord(tx, line.costCodeId, "COST_CODE");
+      }
+    }
+    const status = decision === "approve" ? "APPROVED" : "REJECTED";
+    await tx.materialRequest.update({ where: { id }, data: {
+      status, reviewerId: actor.id, reviewedAt: new Date(), reviewNote: reason || null,
+    } });
+    await recordAudit(tx, {
+      actorId: actor.id, action: status === "APPROVED" ? "Approved" : "Rejected", entityType: "Material request",
+      entityId: id, label: request.documentNumber, projectId: request.projectId,
+      changes: { from: request.status, to: status, reason: reason || null },
     });
   });
 }

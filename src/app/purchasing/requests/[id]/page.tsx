@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { can } from "@/features/auth/permissions";
 import { requireUser } from "@/features/auth/session";
-import { transitionMaterialRequest } from "@/features/purchasing/actions";
-import { PurchaseForm, RequestForm } from "@/features/purchasing/forms";
-import { ordersForRequest } from "@/features/purchasing/orders";
+import { reviewMaterialRequest, transitionMaterialRequest } from "@/features/purchasing/actions";
+import { PurchaseForm, RequestForm, ReviewForm } from "@/features/purchasing/forms";
+import { ordersForRequest, requestQuantities } from "@/features/purchasing/orders";
 import { findRequest } from "@/features/purchasing/requests";
 import { purchasingStatusLabels } from "@/features/purchasing/schema";
 import { listRecords } from "@/features/records/service";
@@ -16,6 +16,8 @@ export default async function MaterialRequestPage({ params }: { params: Promise<
   const request = await findRequest(id);
   if (!request) notFound();
   const orders = await ordersForRequest(id);
+  const allocated = requestQuantities(orders);
+  const canReview = request.status === "SUBMITTED" && can(user.role, "reviewPurchases") && user.id !== request.submitterId;
   const own = can(user.role, "manageRequests") && user.id === request.authorId;
   const editable = own && (request.status === "DRAFT" || request.status === "REJECTED");
   const [materials, codes] = editable
@@ -35,10 +37,18 @@ export default async function MaterialRequestPage({ params }: { params: Promise<
         {request.note && <p>{request.note}</p>}
       </div></div>
       <div className="table-scroll"><table>
-        <thead><tr><th>Material</th><th>Cost code</th><th>Requested</th></tr></thead>
-        <tbody>{request.lines.map(line => <tr key={line.id}><td>{line.material.name}</td>
-          <td>{line.costCode.code} · {line.costCode.name}</td><td>{line.quantity.toString()} {line.unit}</td>
-        </tr>)}</tbody>
+        <thead><tr><th>Material</th><th>Cost code</th><th>Requested</th><th>Ordered</th><th>Awaiting approval</th><th>Available to order</th></tr></thead>
+        <tbody>{request.lines.map(line => {
+          const quantities = allocated.get(line.id);
+          const ordered = quantities?.approved ?? line.quantity.minus(line.quantity);
+          const pending = quantities?.submitted ?? ordered.minus(ordered);
+          const remaining = line.quantity.minus(ordered).minus(pending);
+          return <tr key={line.id}>
+            <td>{line.material.name}</td><td>{line.costCode.code} · {line.costCode.name}</td>
+            <td>{line.quantity.toString()} {line.unit}</td><td>{ordered.toString()}</td>
+            <td>{pending.toString()}</td><td>{request.status === "APPROVED" ? remaining.toString() : "—"}</td>
+          </tr>;
+        })}</tbody>
       </table></div>
     </section>
     {editable && <details className="mt-5">
@@ -55,6 +65,8 @@ export default async function MaterialRequestPage({ params }: { params: Promise<
       {editable && <button className="button button-primary" name="operation" value="submit">Submit for approval</button>}
       {request.status === "SUBMITTED" && <button className="button button-secondary" name="operation" value="withdraw">Withdraw to draft</button>}
     </PurchaseForm>}
+    {canReview && <ReviewForm action={reviewMaterialRequest.bind(null, id)} />}
+    {request.status === "SUBMITTED" && user.id === request.submitterId && <p className="mt-4 text-sm">Another user must review your submission.</p>}
     {request.status === "APPROVED" && <section className="detail-card mt-5">
       <h2>Purchase orders</h2>
       {orders.length > 0 ? <ul className="my-3 text-sm">{orders.map(order => <li key={order.id}>

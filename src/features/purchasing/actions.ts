@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { requirePermission } from "../auth/session";
 import { UnavailableRecord } from "../records/service";
-import { changeRequest, PurchasingError, saveRequest } from "./requests";
-import { saveOrder } from "./orders";
+import { changeRequest, PurchasingError, reviewRequest, saveRequest } from "./requests";
+import { changeOrder, reviewOrder, saveOrder } from "./orders";
 import type { PurchaseFormResult } from "./schema";
 
 function read(form: FormData, name: string) {
@@ -69,4 +69,37 @@ export async function savePurchaseOrder(requestId: string, id: string | null, _s
   revalidatePath("/purchasing");
   revalidatePath(`/purchasing/requests/${requestId}`);
   redirect(`/purchasing/orders/${order.id}`);
+}
+
+export async function reviewMaterialRequest(id: string, _state: PurchaseFormResult, form: FormData) {
+  const actor = await requirePermission("reviewPurchases");
+  try {
+    await reviewRequest(actor, id, { decision: read(form, "operation"), reason: read(form, "reason") });
+  } catch (error) {
+    return businessError(error);
+  }
+  revalidatePath("/purchasing");
+  revalidatePath(`/purchasing/requests/${id}`);
+  return {};
+}
+
+export async function transitionPurchaseOrder(id: string, _state: PurchaseFormResult, form: FormData) {
+  const operation = read(form, "operation");
+  const review = operation === "approve" || operation === "reject";
+  const actor = await requirePermission(review ? "reviewPurchases" : "manageOrders");
+  try {
+    if (review) {
+      await reviewOrder(actor, id, { decision: operation, reason: read(form, "reason") });
+    } else if (operation === "submit" || operation === "withdraw") {
+      await changeOrder(actor, id, operation);
+    } else {
+      return { error: "Choose an available action." };
+    }
+  } catch (error) {
+    return businessError(error);
+  }
+  revalidatePath("/purchasing");
+  revalidatePath("/projects/[id]", "page");
+  revalidatePath(`/purchasing/orders/${id}`);
+  return {};
 }
