@@ -12,7 +12,7 @@ export async function nextDocumentNumber(tx: Prisma.TransactionClient, prefix: s
 
 type AuditInput = {
   actorId: string;
-  action: "Created" | "Archived" | "Set budget";
+  action: "Created" | "Archived" | "Set budget" | "Updated" | "Submitted" | "Withdrawn" | "Approved" | "Rejected";
   entityType: string;
   entityId: string;
   label: string;
