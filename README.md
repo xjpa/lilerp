@@ -9,6 +9,7 @@ Requirements: Node.js 24 LTS, npm, and Docker Desktop with its engine running.
 ```sh
 npm ci
 cp .env.example .env
+# Put the output of openssl rand -hex 32 in BETTER_AUTH_SECRET in .env
 npm run db:up
 npm run db:generate
 npm run db:migrate
@@ -18,7 +19,9 @@ npm run dev
 
 Open http://127.0.0.1:3000. PostgreSQL is bound to your computer only. `npm run db:down` stops the database without deleting its named volume. Do not remove that volume if you want to keep records.
 
-This is a local learning application. Authentication and authorization arrive in milestone 2; keep this version on your own machine.
+Sign in with a seeded account such as projects@narra.example or purchasing@narra.example. Other handles are admin, warehouse, and accounting at the same domain. The local seed password is `Narra-demo-2026!`. Set `LILERP_DEMO_PASSWORD` before seeding to choose a different password for newly created accounts.
+
+For an existing checkout, add `BETTER_AUTH_SECRET` to your existing .env, then generate, migrate, and seed. Open the address in `BETTER_AUTH_URL` (defaults to http://127.0.0.1:3000).
 
 ## Checks
 

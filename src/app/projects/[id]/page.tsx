@@ -1,3 +1,4 @@
+import { requireUser } from "@/features/auth/session";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Shell } from "@/components/shell";
@@ -7,6 +8,7 @@ import { findProject } from "@/features/projects/service";
 export const dynamic = "force-dynamic";
 
 export default async function ProjectDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> }) {
+  await requireUser();
   const { id } = await params;
   const project = await findProject(id);
   if (!project) notFound();

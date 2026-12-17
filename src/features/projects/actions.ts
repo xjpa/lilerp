@@ -1,5 +1,6 @@
 "use server";
 
+import { requirePermission } from "../auth/session";
 import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -7,6 +8,7 @@ import { projectSchema, type ProjectFormState, type ProjectInput } from "./schem
 import { createProject } from "./service";
 
 export async function createProjectAction(_previous: ProjectFormState, formData: FormData): Promise<ProjectFormState> {
+  await requirePermission("createProject");
   const values = Object.fromEntries(
     ["code", "name", "customerName", "description", "status", "siteName", "siteAddress"]
       .map((key) => [key, String(formData.get(key) ?? "")]),

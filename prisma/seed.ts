@@ -2,6 +2,8 @@ import "dotenv/config";
 import { getDb } from "../src/lib/db";
 import { projectSchema } from "../src/features/projects/schema";
 
+import { seedAccounts } from "./seed-accounts";
+
 const projects = [
   {
     code: "PRJ-001", name: "Santos family residence", customerName: "Santos family",
@@ -16,6 +18,7 @@ const projects = [
 ];
 
 async function main() {
+  await seedAccounts();
   for (const input of projects) {
     const data = projectSchema.parse(input);
     await getDb().project.upsert({ where: { code: data.code }, create: data, update: {} });
