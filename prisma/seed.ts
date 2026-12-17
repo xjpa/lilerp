@@ -19,9 +19,33 @@ const projects = [
 
 async function main() {
   await seedAccounts();
-  for (const input of projects) {
-    const data = projectSchema.parse(input);
-    await getDb().project.upsert({ where: { code: data.code }, create: data, update: {} });
+  const db = getDb();
+  for (const { customerName, siteName, siteAddress, ...input } of projects) {
+    if (await db.project.findUnique({ where: { code: input.code } })) continue;
+    const customer = await db.masterRecord.upsert({
+      where: { kind_code: { kind: "CUSTOMER", code: input.code } },
+      create: { kind: "CUSTOMER", code: input.code, name: customerName }, update: {},
+    });
+    const site = await db.masterRecord.upsert({
+      where: { kind_code: { kind: "SITE", code: input.code } },
+      create: { kind: "SITE", code: input.code, name: siteName, address: siteAddress }, update: {},
+    });
+    const data = projectSchema.parse({ ...input, customerId: customer.id, siteId: site.id });
+    await db.project.upsert({ where: { code: data.code }, create: data, update: {} });
+  }
+
+  const demoRecords = [
+    { kind: "SUPPLIER", code: "SUP-001", name: "Metro Building Supply" },
+    { kind: "MATERIAL", code: "MAT-001", name: "Portland cement", unit: "bag" },
+    { kind: "COST_CODE", code: "03-100", name: "Concrete materials" },
+    { kind: "COST_CODE", code: "03-200", name: "Concrete labor" },
+  ] as const;
+  for (const record of demoRecords) {
+    await db.masterRecord.upsert({
+      where: { kind_code: { kind: record.kind, code: record.code } },
+      create: record,
+      update: {},
+    });
   }
   console.log("Demo projects are ready. Existing projects were preserved.");
 }

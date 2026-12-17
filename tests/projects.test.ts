@@ -3,8 +3,8 @@ import { projectSchema } from "../src/features/projects/schema";
 import { createProject } from "../src/features/projects/service";
 
 const input = {
-  code: " prj-003 ", name: " Mabini residence ", customerName: "Mabini family",
-  siteName: "Mabini site", siteAddress: "Quezon City", status: "PLANNED", description: "",
+  code: " prj-003 ", name: " Mabini residence ", customerId: "customer-1",
+  siteId: "site-1", status: "PLANNED", description: "",
 };
 
 describe("project input boundary", () => {
@@ -15,7 +15,7 @@ describe("project input boundary", () => {
     expect(projectSchema.safeParse({ ...input, code }).success).toBe(false);
   });
   it("rejects whitespace-only required fields before reaching the database", () => {
-    expect(() => createProject({ ...input, siteAddress: "  " })).toThrow();
+    expect(() => createProject({ ...input, siteId: "" })).toThrow();
   });
   it("rejects invented statuses and oversized descriptions", () => {
     expect(projectSchema.safeParse({ ...input, status: "PAID" }).success).toBe(false);

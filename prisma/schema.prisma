@@ -17,15 +17,19 @@ model Project {
   id           String        @id @default(cuid())
   code         String        @unique @db.VarChar(24)
   name         String        @db.VarChar(120)
-  customerName String        @db.VarChar(120)
+  customerId   String
+  customer     MasterRecord  @relation("ProjectCustomer", fields: [customerId], references: [id], onDelete: Restrict)
   description  String        @default("") @db.VarChar(4000)
   status       ProjectStatus @default(PLANNED)
-  siteName     String        @db.VarChar(120)
-  siteAddress  String        @db.VarChar(240)
+  siteId       String
+  site         MasterRecord  @relation("ProjectSite", fields: [siteId], references: [id], onDelete: Restrict)
+  budgets      ProjectBudget[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
   @@index([createdAt])
+  @@index([customerId])
+  @@index([siteId])
 }
 
 enum Role {
@@ -92,4 +96,38 @@ model Verification {
   updatedAt  DateTime @updatedAt
 
   @@index([identifier])
+}
+
+enum RecordKind {
+  CUSTOMER
+  SUPPLIER
+  MATERIAL
+  SITE
+  COST_CODE
+}
+
+model MasterRecord {
+  id          String          @id @default(cuid())
+  kind        RecordKind
+  code        String          @db.VarChar(24)
+  name        String          @db.VarChar(120)
+  address     String?         @db.VarChar(240)
+  unit        String?         @db.VarChar(24)
+  archivedAt  DateTime?
+  customers   Project[]       @relation("ProjectCustomer")
+  sites       Project[]       @relation("ProjectSite")
+  budgets     ProjectBudget[]
+
+  @@unique([kind, code])
+}
+
+model ProjectBudget {
+  projectId   String
+  costCodeId  String
+  amount      Decimal      @db.Decimal(14, 2)
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  costCode    MasterRecord @relation(fields: [costCodeId], references: [id], onDelete: Restrict)
+
+  @@id([projectId, costCodeId])
+  @@index([costCodeId])
 }

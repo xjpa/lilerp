@@ -20,7 +20,7 @@ export function LoginForm() {
         password: String(values.get("password")),
       });
       if (!error) {
-        window.location.assign("/");
+        window.location.replace(new URL("/", window.location.origin));
         return;
       }
       setMessage(error.status === 429 ? "Too many attempts. Try again in a minute." :
@@ -31,7 +31,7 @@ export function LoginForm() {
     setPending(false);
   }
 
-  return <form className="form-card" onSubmit={signIn}>
+  return <form method="post" className="form-card" onSubmit={signIn}>
     <div className="form-section">
       {message && <p role="alert" className="field-error">{message}</p>}
       <div className="field"><label htmlFor="email">Email</label><input id="email" name="email" type="email" autoComplete="username" required /></div>
@@ -51,7 +51,7 @@ export function SignOut() {
     try {
       const { error } = await auth.signOut();
       if (!error) {
-        window.location.assign("/login");
+        window.location.replace(new URL("/login", window.location.origin));
         return;
       }
     } catch {

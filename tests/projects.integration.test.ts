@@ -1,21 +1,30 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { getDb } from "../src/lib/db";
 import { createProject, findProject, listProjects } from "../src/features/projects/service";
 
 const enabled = process.env.RUN_DB_TESTS === "1";
 const codes = [`TEST-${randomUUID().slice(0, 12)}`, `TEST-${randomUUID().slice(0, 12)}`].map(code => code.toUpperCase());
-const data = { name: "Integration test job", customerName: "Test customer", siteName: "Test site", siteAddress: "Test address", status: "PLANNED", description: "Temporary test record" };
+const data = { name: "Integration test job", customerId: "", siteId: "", status: "PLANNED", description: "Temporary test record" };
 
 describe.skipIf(!enabled)("project persistence in PostgreSQL", () => {
+  beforeAll(async () => {
+    const db = getDb();
+    const customer = await db.masterRecord.create({ data: { kind: "CUSTOMER", code: codes[0], name: "Test customer" } });
+    const site = await db.masterRecord.create({ data: { kind: "SITE", code: codes[0], name: "Test site", address: "Test address" } });
+    data.customerId = customer.id;
+    data.siteId = site.id;
+  });
+
   afterAll(async () => {
     await getDb().project.deleteMany({ where: { code: { in: codes } } });
+    await getDb().masterRecord.deleteMany({ where: { id: { in: [data.customerId, data.siteId] } } });
     await getDb().$disconnect();
   });
 
   it("persists and reloads a project through its internal ID", async () => {
     const created = await createProject({ ...data, code: codes[0] });
-    expect(await findProject(created.id)).toMatchObject({ id: created.id, code: codes[0], siteName: data.siteName });
+    expect(await findProject(created.id)).toMatchObject({ id: created.id, code: codes[0], site: { id: data.siteId, name: "Test site" } });
     expect((await listProjects()).some(project => project.id === created.id)).toBe(true);
     expect(await findProject("not-an-existing-project")).toBeNull();
   });

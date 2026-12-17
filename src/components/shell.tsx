@@ -3,7 +3,7 @@ import { roleLabels } from "@/features/auth/permissions";
 import { SignOut } from "@/features/auth/auth-controls";
 import Link from "next/link";
 
-export async function Shell({ children }: { children: React.ReactNode }) {
+export async function Shell({ children, section = "Projects" }: { children: React.ReactNode; section?: string }) {
   const user = await requireUser();
   return <div className="app-shell">
     <aside className="sidebar">
@@ -11,11 +11,12 @@ export async function Shell({ children }: { children: React.ReactNode }) {
       <div className="company"><span className="company-avatar">NC</span><div><strong>Narra Construction</strong><span>Learning company · PHP</span></div></div>
       <p className="nav-heading">WORKSPACE</p>
       <nav aria-label="Main navigation">
-        <Link className="nav-item selected" href="/"><span aria-hidden="true">▦</span> Projects <span className="nav-count">01</span></Link>
+        <Link className={`nav-item ${section === "Projects" ? "selected" : ""}`} href="/"><span aria-hidden="true">▦</span> Projects</Link>
+        <Link className={`nav-item ${section === "Shared records" ? "selected" : ""}`} href="/records"><span aria-hidden="true">☷</span> Shared records</Link>
         {["Purchasing", "Inventory", "Accounting", "Labor", "Customer billing"].map((name, i) => <div className="nav-item upcoming" key={name}><span aria-hidden="true">{["↗", "▤", "≡", "♧", "▧"][i]}</span>{name}<span className="soon">Later</span></div>)}
       </nav>
       <div className="sidebar-foot"><span className="live-dot"/> LOCAL LEARNING APP<p>One company. Connected records.</p></div>
     </aside>
-    <div className="workspace"><header className="topbar"><span>Workspace <span className="breadcrumb-slash">/</span> <strong>Projects</strong></span><div className="flex items-center gap-3"><span>{roleLabels[user.role]}</span><SignOut /></div></header>{children}<footer className="page-footer">LilERP <span>Built to understand how a business works.</span></footer></div>
+    <div className="workspace"><header className="topbar"><span>Workspace <span className="breadcrumb-slash">/</span> <strong>{section}</strong></span><div className="flex items-center gap-3"><Link href="/records">Shared records</Link><span>{roleLabels[user.role]}</span><SignOut /></div></header>{children}<footer className="page-footer">LilERP <span>Built to understand how a business works.</span></footer></div>
   </div>;
 }
