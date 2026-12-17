@@ -16,6 +16,7 @@ const grants = {
   manageMaterials: ["WAREHOUSE_CLERK"],
   manageCostCodes: ["ACCOUNTANT"],
   manageBudgets: ["PROJECT_MANAGER", "ACCOUNTANT"],
+  manageOrders: ["PURCHASER"],
   manageRequests: ["PROJECT_MANAGER"],
   viewHistory: ["PROJECT_MANAGER", "ACCOUNTANT"],
 } satisfies Record<string, Role[]>;

@@ -17,3 +17,13 @@ export const requestInput = z.object({
 });
 
 export type PurchaseFormResult = { error?: string };
+
+const unitPrice = z.string().trim().regex(/^\d{1,6}(?:\.\d{1,2})?$/, "Use a PHP unit price with up to two decimal places.")
+  .refine(value => /[1-9]/.test(value), "Unit price must be greater than zero.");
+
+export const orderInput = z.object({
+  supplierId: id,
+  lines: z.array(z.object({ requestLineId: id, quantity, unitPrice })).min(1, "Enter a quantity and price for at least one line.").max(50),
+}).refine(({ lines }) => new Set(lines.map(line => line.requestLineId)).size === lines.length, {
+  message: "Enter each request line only once.",
+});

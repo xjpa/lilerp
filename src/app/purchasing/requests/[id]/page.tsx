@@ -5,6 +5,7 @@ import { can } from "@/features/auth/permissions";
 import { requireUser } from "@/features/auth/session";
 import { transitionMaterialRequest } from "@/features/purchasing/actions";
 import { PurchaseForm, RequestForm } from "@/features/purchasing/forms";
+import { ordersForRequest } from "@/features/purchasing/orders";
 import { findRequest } from "@/features/purchasing/requests";
 import { purchasingStatusLabels } from "@/features/purchasing/schema";
 import { listRecords } from "@/features/records/service";
@@ -14,6 +15,7 @@ export default async function MaterialRequestPage({ params }: { params: Promise<
   const { id } = await params;
   const request = await findRequest(id);
   if (!request) notFound();
+  const orders = await ordersForRequest(id);
   const own = can(user.role, "manageRequests") && user.id === request.authorId;
   const editable = own && (request.status === "DRAFT" || request.status === "REJECTED");
   const [materials, codes] = editable
@@ -53,5 +55,13 @@ export default async function MaterialRequestPage({ params }: { params: Promise<
       {editable && <button className="button button-primary" name="operation" value="submit">Submit for approval</button>}
       {request.status === "SUBMITTED" && <button className="button button-secondary" name="operation" value="withdraw">Withdraw to draft</button>}
     </PurchaseForm>}
+    {request.status === "APPROVED" && <section className="detail-card mt-5">
+      <h2>Purchase orders</h2>
+      {orders.length > 0 ? <ul className="my-3 text-sm">{orders.map(order => <li key={order.id}>
+        <Link className="underline" href={`/purchasing/orders/${order.id}`}>{order.documentNumber}</Link>
+        {" · "}{purchasingStatusLabels[order.status]}
+      </li>)}</ul> : <p className="my-3 text-sm">No orders for this request yet.</p>}
+      {can(user.role, "manageOrders") && <Link className="button button-primary" href={`/purchasing/requests/${id}/order`}>Draft purchase order</Link>}
+    </section>}
   </main></Shell>;
 }

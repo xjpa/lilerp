@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useState, type ReactNode } from "react";
-import { saveMaterialRequest } from "./actions";
+import { saveMaterialRequest, savePurchaseOrder } from "./actions";
 import type { PurchaseFormResult } from "./schema";
 
 type PurchasingAction = (state: PurchaseFormResult, form: FormData) => Promise<PurchaseFormResult>;
@@ -76,5 +76,42 @@ export function RequestForm({ id, projectId, note = "", initialLines, projects, 
       }}>Add material line</button>}
       <button className="button button-primary">Save {id ? "changes" : "draft"}</button>
     </div>
+  </PurchaseForm>;
+}
+
+
+export function OrderForm({ requestId, orderId, supplierId, suppliers, lines }: {
+  requestId: string;
+  orderId: string | null;
+  supplierId?: string;
+  suppliers: Option[];
+  lines: Array<{
+    id: string; material: string; costCode: string; unit: string; requested: string;
+    remaining?: string; quantity?: string; unitPrice?: string;
+  }>;
+}) {
+  if (!suppliers.length) return <p>Add an active supplier in Shared records before drafting an order.</p>;
+  return <PurchaseForm action={savePurchaseOrder.bind(null, requestId, orderId)}>
+    <div className="field"><label htmlFor="supplierId">Supplier</label>
+      <select id="supplierId" name="supplierId" defaultValue={supplierId ?? ""} required>
+        <option value="">Choose a supplier</option>
+        {suppliers.map(supplier => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+      </select>
+    </div>
+    <p className="mb-4 text-sm">Leave both fields blank for a line you aren’t ordering.</p>
+    {lines.map(line => <fieldset className="border-t border-slate-200 py-3" key={line.id}>
+      <legend className="text-sm font-semibold">{line.material} · {line.costCode}</legend>
+      <input type="hidden" name="requestLineId" value={line.id} />
+      <p className="mb-3 text-sm">Requested {line.requested} {line.unit}{line.remaining !== undefined && ` · Available to order ${line.remaining}`}</p>
+      <div className="form-grid">
+        <div className="field"><label htmlFor={`qty-${line.id}`}>Quantity ({line.unit})</label>
+          <input id={`qty-${line.id}`} name="quantity" inputMode="decimal" defaultValue={line.quantity} />
+        </div>
+        <div className="field"><label htmlFor={`price-${line.id}`}>Unit price (PHP)</label>
+          <input id={`price-${line.id}`} name="unitPrice" inputMode="decimal" defaultValue={line.unitPrice} />
+        </div>
+      </div>
+    </fieldset>)}
+    <button className="button button-primary">Save {orderId ? "changes" : "order draft"}</button>
   </PurchaseForm>;
 }
